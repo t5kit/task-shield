@@ -1,0 +1,27 @@
+[project]
+name = "task-shield"
+version = "0.1.0"
+description = "Unofficial implementation of Task Shield: a test-time defense against indirect prompt injection in LLM agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["openai>=1.40"]
+
+[project.optional-dependencies]
+eval = ["agentdojo>=0.1.30"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/task_shield"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
