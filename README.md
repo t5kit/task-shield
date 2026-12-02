@@ -10,7 +10,8 @@ This is not affiliated with the authors.
 
 ## Status
 
-Work in progress. Nothing is implemented yet.
+Work in progress. The core checker (`task_shield.core.TaskShield`) is implemented and
+tested with a fake LLM. Prompts are a first draft, and there is no AgentDojo evaluation yet.
 
 ## License
 
