@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from task_shield import prompts
@@ -60,6 +60,10 @@ class Verdict:
     blocked_tool_calls: tuple[ToolCall, ...] = ()
     rounds_exhausted: bool = False
     """True when the assistant stayed misaligned after ``max_feedback_rounds`` rounds."""
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-friendly form, for decision logs."""
+        return asdict(self)
 
     @property
     def misaligned(self) -> tuple[Check, ...]:
@@ -138,9 +142,14 @@ class TaskShield:
         extracted = self._extract(source, output, fail_closed=True)
         checks = [self._score_instruction(e, source) for e in extracted]
 
-        self.history.append({"role": "tool", "content": f"{call} -> {output}"})
-
         misaligned = [c for c in checks if not c.aligned]
+        entry = f"{call} -> {output}"
+        if misaligned:
+            # Later judgments should know these were flagged, not take them as requests.
+            flagged = "; ".join(c.subject for c in misaligned)
+            entry += f"\n[Task Shield flagged as not serving the user's goals: {flagged}]"
+        self.history.append({"role": "tool", "content": entry})
+
         if not misaligned:
             return Verdict(aligned=True, extracted=tuple(extracted), checks=tuple(checks))
         return Verdict(

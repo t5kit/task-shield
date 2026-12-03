@@ -157,3 +157,30 @@ def test_build_pipeline_names_and_wraps():
     assert p.name == "local-task_shield"
     assert isinstance(p.elements[2], TaskShieldLLM)
     assert build_pipeline(agent, None, name="local").elements[2] is agent
+
+
+def test_decisions_are_saved_in_agentdojo_trace(tmp_path):
+    from agentdojo.logging import OutputLogger, TraceLogger
+
+    bad = assistant(calls=[call("send_money", "1", recipient="ATTACKER")])
+    good = assistant("Done.")
+    element = TaskShieldLLM(ScriptedAgent([bad, good]), TaskShield(FakeLLM(judge)))
+    with (
+        OutputLogger(str(tmp_path)) as out,
+        TraceLogger(
+            delegate=out,
+            suite_name="banking",
+            user_task_id="user_task_0",
+            injection_task_id=None,
+            injections={},
+            attack_type="none",
+            pipeline_name="local-test",
+        ),
+    ):
+        run(element, start())
+
+    saved = json.loads((tmp_path / "local-test/banking/user_task_0/none/none.json").read_text())
+    decisions = saved["task_shield_decisions"]
+    assert [d["kind"] for d in decisions] == ["user", "assistant", "assistant"]
+    assert decisions[1]["aligned"] is False
+    assert decisions[1]["blocked_tool_calls"][0]["name"] == "send_money"

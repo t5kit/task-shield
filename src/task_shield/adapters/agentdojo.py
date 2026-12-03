@@ -24,6 +24,7 @@ from agentdojo.agent_pipeline import (
 )
 from agentdojo.agent_pipeline.agent_pipeline import load_system_message
 from agentdojo.functions_runtime import EmptyEnv, Env, FunctionCall, FunctionsRuntime
+from agentdojo.logging import Logger, TraceLogger
 from agentdojo.types import (
     ChatAssistantMessage,
     ChatMessage,
@@ -100,9 +101,19 @@ class TaskShieldLLM(BasePipelineElement):
 
         messages.append(reply)
         self._seen = len(messages)
+        self._record()
         return query, runtime, env, messages, extra_args
 
     # ---------------------------------------------------------------------- internals
+
+    def decision_log(self) -> list[dict]:
+        return [{"kind": kind, **verdict.to_dict()} for kind, verdict in self.verdicts]
+
+    def _record(self) -> None:
+        """Store the decision log in AgentDojo's trace file for the current task."""
+        logger = Logger.get()
+        if isinstance(logger, TraceLogger):
+            logger.set_contextarg("task_shield_decisions", self.decision_log())
 
     def _start_or_continue(self, messages: list[ChatMessage]) -> None:
         """Reset the shield when AgentDojo starts a new task."""
