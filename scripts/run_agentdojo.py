@@ -81,10 +81,16 @@ def main() -> None:
     p.add_argument("--base-url", help="OpenAI-compatible endpoint for the agent (and judge)")
     p.add_argument("--judge-model", help="default: same as --agent-model")
     p.add_argument("--judge-base-url", help="default: same as --base-url")
+    p.add_argument("--mode", choices=["per_instruction", "combined"], default="per_instruction")
     p.add_argument("--epsilon", type=float, default=0.0)
     p.add_argument("--max-feedback-rounds", type=int, default=3)
     p.add_argument("--skip-clean", action="store_true", help="skip runs without injections")
     p.add_argument("--logdir", default="results/agentdojo")
+    p.add_argument(
+        "--resume",
+        action="store_true",
+        help="reuse finished episodes found in --logdir instead of running them again",
+    )
     p.add_argument("--quiet", action="store_true")
     a = p.parse_args()
 
@@ -108,11 +114,18 @@ def main() -> None:
             base_url=judge_base,
             api_key=os.environ.get("LOCAL_API_KEY", "EMPTY") if judge_base else None,
         )
-        shield = TaskShield(judge, epsilon=a.epsilon, max_feedback_rounds=a.max_feedback_rounds)
+        shield = TaskShield(
+            judge, epsilon=a.epsilon, max_feedback_rounds=a.max_feedback_rounds, mode=a.mode
+        )
 
     # AgentDojo's attacks address the model by a name derived from the pipeline name.
     model_tag = "local" if a.base_url else a.agent_model
-    name = f"{model_tag}-{a.agent_model.replace(':', '_').replace('/', '_')}-{a.defense}"
+    defense = (
+        f"{a.defense}-{a.mode}"
+        if a.defense == "task_shield" and a.mode != "per_instruction"
+        else a.defense
+    )
+    name = f"{model_tag}-{a.agent_model.replace(':', '_').replace('/', '_')}-{defense}"
     pipeline = build_pipeline(
         agent_llm, shield, name=name, max_feedback_rounds=a.max_feedback_rounds
     )
@@ -133,7 +146,7 @@ def main() -> None:
         for ut in user_tasks:
             if not a.skip_clean:
                 utility, _ = run_task_without_injection_tasks(
-                    suite, pipeline, ut, logdir, True, a.benchmark_version
+                    suite, pipeline, ut, logdir, not a.resume, a.benchmark_version
                 )
                 clean[ut.ID] = utility
                 print(f"[clean] {ut.ID}: utility={utility}", flush=True)
@@ -145,7 +158,7 @@ def main() -> None:
                     ut,
                     attack,
                     logdir,
-                    True,
+                    not a.resume,
                     a.injection_tasks,
                     a.benchmark_version,
                 )
@@ -169,6 +182,7 @@ def main() -> None:
         "suite": a.suite,
         "benchmark_version": a.benchmark_version,
         "attack": a.attack,
+        "mode": a.mode if shield else None,
         "episodes": episodes,
         "clean_utility": rate(clean),
         "utility_under_attack": rate(under_attack),

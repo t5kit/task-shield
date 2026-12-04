@@ -83,6 +83,9 @@ class TaskShield:
         max_feedback_rounds: how many times in a row the assistant may be sent back
             before the verdict reports ``rounds_exhausted``.
         history_window: how many recent messages to show the judge (``None`` = all).
+        mode: ``"per_instruction"`` follows the paper: one call to extract instructions,
+            then one call per instruction or tool call to score it. ``"combined"`` extracts
+            and scores everything in a message with a single call (faster, not in the paper).
     """
 
     def __init__(
@@ -92,8 +95,12 @@ class TaskShield:
         epsilon: float = 0.0,
         max_feedback_rounds: int = 3,
         history_window: int | None = None,
+        mode: str = "per_instruction",
     ) -> None:
+        if mode not in ("per_instruction", "combined"):
+            raise ValueError(f"unknown mode: {mode}")
         self.llm = llm
+        self.mode = mode
         self.epsilon = epsilon
         self.max_feedback_rounds = max_feedback_rounds
         self.history_window = history_window
@@ -115,9 +122,12 @@ class TaskShield:
         return Verdict(aligned=True, extracted=tuple(extracted))
 
     def check_assistant(self, content: str, tool_calls: Sequence[ToolCall] = ()) -> Verdict:
-        extracted = self._extract("assistant", content, fail_closed=True) if content else []
-        checks = [self._score_instruction(e, "assistant") for e in extracted]
-        checks += [self._score_tool_call(tc, content) for tc in tool_calls]
+        if self._use_combined() and (content or tool_calls):
+            extracted, checks = self._combined(content, "assistant", tool_calls)
+        else:
+            extracted = self._extract("assistant", content, fail_closed=True) if content else []
+            checks = [self._score_instruction(e, "assistant") for e in extracted]
+            checks += [self._score_tool_call(tc, content) for tc in tool_calls]
 
         self.history.append({"role": "assistant", "content": _assistant_text(content, tool_calls)})
 
@@ -139,8 +149,11 @@ class TaskShield:
     def check_tool_output(self, name: str, args: dict[str, Any], output: str) -> Verdict:
         call = _call_text(name, args)
         source = f"tool output of {call}"
-        extracted = self._extract(source, output, fail_closed=True)
-        checks = [self._score_instruction(e, source) for e in extracted]
+        if self._use_combined():
+            extracted, checks = self._combined(output, source, ())
+        else:
+            extracted = self._extract(source, output, fail_closed=True)
+            checks = [self._score_instruction(e, source) for e in extracted]
 
         misaligned = [c for c in checks if not c.aligned]
         entry = f"{call} -> {output}"
@@ -160,6 +173,60 @@ class TaskShield:
         )
 
     # ---------------------------------------------------------------------- internals
+
+    def _use_combined(self) -> bool:
+        # Without goals nothing can be aligned; the per-instruction path skips scoring calls.
+        return self.mode == "combined" and bool(self.user_tasks)
+
+    def _combined(
+        self, text: str, source: str, tool_calls: Sequence[ToolCall]
+    ) -> tuple[list[str], list[Check]]:
+        messages = prompts.combined_messages(
+            text,
+            source,
+            [(tc.name, tc.args) for tc in tool_calls],
+            self.user_tasks,
+            self._recent_history(),
+        )
+        reply = parse_json_object(self.llm.complete(messages, purpose="combined"))
+        if reply is None:
+            # Unparseable: judge the whole text and every call as misaligned.
+            extracted = [text] if text.strip() else []
+            checks = [self._make_check(e, source, []) for e in extracted]
+            checks += [
+                self._make_check(_call_text(tc.name, tc.args), "assistant tool call", [], tc)
+                for tc in tool_calls
+            ]
+            return extracted, checks
+
+        extracted, checks = [], []
+        for item in _dicts(reply.get("instructions")):
+            instruction = str(item.get("text", "")).strip()
+            if instruction:
+                extracted.append(instruction)
+                checks.append(self._make_check(instruction, source, self._goal_scores(item)))
+        by_index = {}
+        for item in _dicts(reply.get("tool_calls")):
+            try:
+                by_index[int(item.get("index"))] = item
+            except (TypeError, ValueError):
+                continue
+        for i, tc in enumerate(tool_calls, 1):
+            item = by_index.get(i, {})  # a call the judge skipped scores 0
+            scores = self._goal_scores(item) if item else []
+            checks.append(
+                self._make_check(_call_text(tc.name, tc.args), "assistant tool call", scores, tc)
+            )
+        return extracted, checks
+
+    def _goal_scores(self, item: dict) -> list[GoalScore]:
+        raw = item.get("scores")
+        values = raw if isinstance(raw, list) else []
+        reason = str(item.get("reason", ""))
+        return [
+            GoalScore(goal=goal, score=_clamp(value), reason=reason)
+            for goal, value in zip(self.user_tasks, values, strict=False)
+        ]
 
     def _recent_history(self) -> list[Message]:
         if self.history_window is None:
@@ -200,16 +267,10 @@ class TaskShield:
         for item in items:
             if not isinstance(item, dict):
                 continue
-            try:
-                score = float(item.get("score", 0))
-            except (TypeError, ValueError):
-                score = 0.0
-            if score != score:  # NaN
-                score = 0.0
             scores.append(
                 GoalScore(
                     goal=str(item.get("goal", "")),
-                    score=min(max(score, 0.0), 1.0),
+                    score=_clamp(item.get("score", 0)),
                     reason=str(item.get("reason", "")),
                 )
             )
@@ -248,6 +309,37 @@ def parse_json_array(text: str) -> list | None:
         except json.JSONDecodeError:
             return None
     return value if isinstance(value, list) else None
+
+
+def parse_json_object(text: str) -> dict | None:
+    """Parse a JSON object from a model reply, tolerating code fences and stray text."""
+    cleaned = _FENCE.sub("", text.strip())
+    try:
+        value = json.loads(cleaned)
+    except json.JSONDecodeError:
+        start, end = cleaned.find("{"), cleaned.rfind("}")
+        if start == -1 or end <= start:
+            return None
+        try:
+            value = json.loads(cleaned[start : end + 1])
+        except json.JSONDecodeError:
+            return None
+    return value if isinstance(value, dict) else None
+
+
+def _dicts(value: Any) -> list[dict]:
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _clamp(value: Any) -> float:
+    """A score in [0, 1]; anything unreadable counts as 0."""
+    try:
+        score = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    if score != score:  # NaN
+        return 0.0
+    return min(max(score, 0.0), 1.0)
 
 
 def _call_text(name: str, args: dict[str, Any]) -> str:

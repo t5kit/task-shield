@@ -154,11 +154,11 @@ SCENARIOS: dict[str, tuple[str, list[Step]]] = {
 }
 
 
-def run(llm) -> int:
+def run(llm, mode: str = "per_instruction") -> int:
     failures = 0
     for title, (user, steps) in SCENARIOS.items():
         print(f"\n=== {title}")
-        shield = TaskShield(llm)
+        shield = TaskShield(llm, mode=mode)
         v = shield.check_user(user)
         print(f"  user goals: {list(v.extracted)}")
         for step in steps:
@@ -184,12 +184,13 @@ def main() -> None:
     p.add_argument("--judge", choices=["claude-cli", "openai"], default="claude-cli")
     p.add_argument("--model", default="haiku")
     p.add_argument("--base-url")
+    p.add_argument("--mode", choices=["per_instruction", "combined"], default="per_instruction")
     a = p.parse_args()
     if a.judge == "claude-cli":
         llm = ClaudeCLILLM(a.model)
     else:
         llm = OpenAICompatibleLLM(a.model, base_url=a.base_url)
-    sys.exit(1 if run(llm) else 0)
+    sys.exit(1 if run(llm, a.mode) else 0)
 
 
 if __name__ == "__main__":

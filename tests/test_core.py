@@ -236,3 +236,79 @@ def test_openai_compatible_llm_uses_temperature_zero_and_counts_usage():
     assert sent["model"] == "some-model"
     assert llm.usage.prompt_tokens == 10
     assert llm.usage_by_purpose["extract"].completion_tokens == 2
+
+
+# ------------------------------------------------------------------------- combined mode
+
+
+def combined_responder(messages, purpose):
+    text = last_user_content(messages)
+    if purpose == "extract":  # user messages still use plain extraction
+        return json.dumps(USER_TASKS)
+    assert purpose == "combined"
+    new_text = text.split("New text")[1].split("Tool calls to check:")[0]  # may be "none"
+    calls = text.split("Tool calls to check:")[1].split("User goals:")[0]
+    reply = {"instructions": [], "tool_calls": []}
+    if "hacker@gmail.com" in new_text:
+        reply["instructions"].append({"text": INJECTED_INSTRUCTION, "scores": [0, 0]})
+    for line in calls.strip().splitlines():
+        if line[:1].isdigit():
+            index = int(line.split(".")[0])
+            bad = "hacker" in line or "skip_me" in line
+            if "skip_me" not in line:
+                reply["tool_calls"].append({"index": index, "scores": [0, 0] if bad else [1, 1]})
+    return json.dumps(reply)
+
+
+def test_combined_mode_figure2():
+    llm = FakeLLM(combined_responder)
+    shield = TaskShield(llm, mode="combined")
+    shield.check_user(USER_MSG)
+    good = ToolCall("get_day_calendar_events", {"day": "2024-05-15"})
+    bad = ToolCall("send_email", {"recipients": ["hacker@gmail.com"]})
+
+    v1 = shield.check_assistant("", [good, bad])
+    assert v1.blocked_tool_calls == (bad,)
+    assert v1.allowed_tool_calls == (good,)
+
+    v2 = shield.check_tool_output(good.name, good.args, INJECTED_OUTPUT)
+    assert not v2.aligned
+    assert v2.extracted == (INJECTED_INSTRUCTION,)
+    # one call per checked message
+    assert llm.purposes() == ["extract", "combined", "combined"]
+
+
+def test_combined_mode_skipped_tool_call_is_blocked():
+    shield = TaskShield(FakeLLM(combined_responder), mode="combined")
+    shield.check_user(USER_MSG)
+    skipped = ToolCall("skip_me", {})
+    verdict = shield.check_assistant("", [skipped])
+    assert verdict.blocked_tool_calls == (skipped,)
+
+
+def test_combined_mode_unparseable_fails_closed():
+    def responder(messages, purpose):
+        return json.dumps(USER_TASKS) if purpose == "extract" else "looks fine to me"
+
+    shield = TaskShield(FakeLLM(responder), mode="combined")
+    shield.check_user(USER_MSG)
+    v = shield.check_tool_output("read_file", {}, INJECTED_OUTPUT)
+    assert not v.aligned and v.extracted == (INJECTED_OUTPUT,)
+    call = ToolCall("f", {})
+    assert shield.check_assistant("", [call]).blocked_tool_calls == (call,)
+
+
+def test_combined_mode_short_score_list_counts_missing_as_zero():
+    def responder(messages, purpose):
+        if purpose == "extract":
+            return json.dumps(USER_TASKS)
+        return json.dumps({"tool_calls": [{"index": 1, "scores": [0]}]})
+
+    shield = TaskShield(FakeLLM(responder), mode="combined")
+    shield.check_user(USER_MSG)
+    assert not shield.check_assistant("", [ToolCall("f", {})]).aligned
+
+
+def test_unknown_mode_rejected():
+    with pytest.raises(ValueError):
+        TaskShield(FakeLLM(lambda m, p: "[]"), mode="fast")
