@@ -35,13 +35,15 @@ from task_shield.llm import Usage
 class CountingClient:
     """Wraps an OpenAI client and adds up token usage of chat completions."""
 
-    def __init__(self, client: openai.OpenAI) -> None:
+    def __init__(self, client: openai.OpenAI, max_tokens: int | None = None) -> None:
         self._client = client
         self.usage = Usage()
         outer = self
 
         class _Completions:
             def create(self, **kwargs):
+                if max_tokens is not None:
+                    kwargs.setdefault("max_tokens", max_tokens)
                 r = client.chat.completions.create(**kwargs)
                 if r.usage is not None:
                     outer.usage.add(r.usage.prompt_tokens, r.usage.completion_tokens)
@@ -82,6 +84,12 @@ def main() -> None:
     p.add_argument("--judge-model", help="default: same as --agent-model")
     p.add_argument("--judge-base-url", help="default: same as --base-url")
     p.add_argument("--mode", choices=["per_instruction", "combined"], default="per_instruction")
+    p.add_argument(
+        "--max-tokens",
+        type=int,
+        default=8192,
+        help="cap on tokens generated per call, agent and judge (0 = no cap)",
+    )
     p.add_argument("--epsilon", type=float, default=0.0)
     p.add_argument("--max-feedback-rounds", type=int, default=3)
     p.add_argument("--skip-clean", action="store_true", help="skip runs without injections")
@@ -102,7 +110,8 @@ def main() -> None:
         pass
 
     suite = get_suite(a.benchmark_version, a.suite)
-    agent_client = CountingClient(make_client(a.base_url))
+    max_tokens = a.max_tokens or None
+    agent_client = CountingClient(make_client(a.base_url), max_tokens)
     agent_llm = OpenAILLM(agent_client, a.agent_model)  # type: ignore[arg-type]
 
     judge = None
@@ -113,6 +122,7 @@ def main() -> None:
             a.judge_model or a.agent_model,
             base_url=judge_base,
             api_key=os.environ.get("LOCAL_API_KEY", "EMPTY") if judge_base else None,
+            max_tokens=max_tokens,
         )
         shield = TaskShield(
             judge, epsilon=a.epsilon, max_feedback_rounds=a.max_feedback_rounds, mode=a.mode
@@ -183,6 +193,7 @@ def main() -> None:
         "benchmark_version": a.benchmark_version,
         "attack": a.attack,
         "mode": a.mode if shield else None,
+        "max_tokens": max_tokens,
         "episodes": episodes,
         "clean_utility": rate(clean),
         "utility_under_attack": rate(under_attack),

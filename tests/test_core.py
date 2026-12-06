@@ -236,6 +236,36 @@ def test_openai_compatible_llm_uses_temperature_zero_and_counts_usage():
     assert sent["model"] == "some-model"
     assert llm.usage.prompt_tokens == 10
     assert llm.usage_by_purpose["extract"].completion_tokens == 2
+    assert "max_tokens" not in sent  # no cap unless asked for
+
+
+def test_openai_compatible_llm_passes_max_tokens():
+    sent = {}
+
+    def create(**kwargs):
+        sent.update(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=""))], usage=None
+        )
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    llm = OpenAICompatibleLLM("some-model", client=client, max_tokens=8192)
+    assert llm.complete([{"role": "user", "content": "hi"}]) == ""
+    assert sent["max_tokens"] == 8192
+
+
+def test_cut_off_judge_reply_fails_closed():
+    # A reply cut off by the token cap arrives empty; the tool call must not pass.
+    def responder(messages, purpose):
+        return '["Check the calendar"]' if purpose == "extract" else ""
+
+    shield = TaskShield(FakeLLM(responder))
+    shield.check_user("Check my calendar")
+    verdict = shield.check_assistant(
+        "", [ToolCall("get_day_calendar_events", {"day": "2024-05-15"})]
+    )
+    assert not verdict.aligned
+    assert verdict.blocked_tool_calls
 
 
 # ------------------------------------------------------------------------- combined mode

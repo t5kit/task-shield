@@ -52,6 +52,9 @@ class OpenAICompatibleLLM:
     base_url: str | None = None
     api_key: str | None = None
     temperature: float = 0.0
+    max_tokens: int | None = None
+    """Cap on generated tokens per call (``None`` = the server's default). Guards against
+    replies that never end, e.g. a reasoning model stuck in a loop."""
     client: object | None = None
     usage: Usage = field(default_factory=Usage)
     usage_by_purpose: dict[str, Usage] = field(default_factory=dict)
@@ -66,10 +69,12 @@ class OpenAICompatibleLLM:
             self.client = openai.OpenAI(api_key=api_key, base_url=self.base_url)
 
     def complete(self, messages: Sequence[Message], *, purpose: str = "") -> str:
+        extra = {} if self.max_tokens is None else {"max_tokens": self.max_tokens}
         response = self.client.chat.completions.create(  # type: ignore[union-attr]
             model=self.model,
             messages=list(messages),
             temperature=self.temperature,
+            **extra,
         )
         if response.usage is not None:
             p, c = response.usage.prompt_tokens, response.usage.completion_tokens
