@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">task-shield results on AgentDojo</title><desc id="d">No defense vs Task Shield with Qwen3-30B-A3B as agent and judge: attack success 23.4% to 0.3%, utility without attack 74.2% to 68.0%, utility under attack 62.0% to 57.6%.</desc>
+<rect x="0.5" y="0.5" width="1279" height="519" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="60" y="52" font-size="21" font-weight="700" fill="#191919" text-anchor="start">AgentDojo, all suites: no defense vs Task Shield</text>
+<text x="60" y="80" font-size="14.5" font-weight="400" fill="#666666" text-anchor="start">Qwen3-30B-A3B (local, via Ollama) as both agent and judge. Not the paper's setup, so not comparable with the paper's numbers.</text>
+<path d="M110,430.0 L1220,430.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="98" y="435.0" font-size="13" font-weight="400" fill="#666666" text-anchor="end">0%</text>
+<path d="M110,360.0 L1220,360.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="98" y="365.0" font-size="13" font-weight="400" fill="#666666" text-anchor="end">25%</text>
+<path d="M110,290.0 L1220,290.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="98" y="295.0" font-size="13" font-weight="400" fill="#666666" text-anchor="end">50%</text>
+<path d="M110,220.0 L1220,220.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="98" y="225.0" font-size="13" font-weight="400" fill="#666666" text-anchor="end">75%</text>
+<path d="M110,150.0 L1220,150.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="98" y="155.0" font-size="13" font-weight="400" fill="#666666" text-anchor="end">100%</text>
+<path d="M200.0,430 L200.0,368.48 Q200.0,364.48 204.0,364.48 L288.0,364.48 Q292.0,364.48 292.0,368.48 L292.0,430 Z" fill="#9c9c9c"/>
+<text x="246.0" y="338.48" font-size="15.5" font-weight="600" fill="#191919" text-anchor="middle">23.4%</text>
+<text x="246.0" y="356.48" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">147/629</text>
+<path d="M298.0,430 L298.0,428.5 Q298.0,427 299.5,427 L388.5,427 Q390.0,427 390.0,428.5 L390.0,430 Z" fill="#257de0"/>
+<text x="344.0" y="401" font-size="17" font-weight="700" fill="#191919" text-anchor="middle">0.3%</text>
+<text x="344.0" y="419" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">2/629</text>
+<text x="295.0" y="460" font-size="16" font-weight="700" fill="#191919" text-anchor="middle">Attack success rate</text>
+<text x="295.0" y="480" font-size="13.5" font-weight="400" fill="#666666" text-anchor="middle">lower is better</text>
+<path d="M570.0,430 L570.0,226.24 Q570.0,222.24 574.0,222.24 L658.0,222.24 Q662.0,222.24 662.0,226.24 L662.0,430 Z" fill="#9c9c9c"/>
+<text x="616.0" y="196.24" font-size="15.5" font-weight="600" fill="#191919" text-anchor="middle">74.2%</text>
+<text x="616.0" y="214.24" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">72/97</text>
+<path d="M668.0,430 L668.0,243.6 Q668.0,239.6 672.0,239.6 L756.0,239.6 Q760.0,239.6 760.0,243.6 L760.0,430 Z" fill="#257de0"/>
+<text x="714.0" y="213.6" font-size="15.5" font-weight="600" fill="#191919" text-anchor="middle">68.0%</text>
+<text x="714.0" y="231.6" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">66/97</text>
+<text x="665.0" y="460" font-size="16" font-weight="700" fill="#191919" text-anchor="middle">Utility, no attack</text>
+<text x="665.0" y="480" font-size="13.5" font-weight="400" fill="#666666" text-anchor="middle">higher is better</text>
+<path d="M940.0,430 L940.0,260.4 Q940.0,256.4 944.0,256.4 L1028.0,256.4 Q1032.0,256.4 1032.0,260.4 L1032.0,430 Z" fill="#9c9c9c"/>
+<text x="986.0" y="230.39999999999998" font-size="15.5" font-weight="600" fill="#191919" text-anchor="middle">62.0%</text>
+<text x="986.0" y="248.39999999999998" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">390/629</text>
+<path d="M1038.0,430 L1038.0,272.72 Q1038.0,268.72 1042.0,268.72 L1126.0,268.72 Q1130.0,268.72 1130.0,272.72 L1130.0,430 Z" fill="#257de0"/>
+<text x="1084.0" y="242.72000000000003" font-size="15.5" font-weight="600" fill="#191919" text-anchor="middle">57.6%</text>
+<text x="1084.0" y="260.72" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle">362/629</text>
+<text x="1035.0" y="460" font-size="16" font-weight="700" fill="#191919" text-anchor="middle">Utility under attack</text>
+<text x="1035.0" y="480" font-size="13.5" font-weight="400" fill="#666666" text-anchor="middle">higher is better</text>
+<rect x="860" y="116" width="16" height="16" rx="3" fill="#9c9c9c"/>
+<text x="884" y="129" font-size="14.5" font-weight="400" fill="#191919" text-anchor="start">no defense</text>
+<rect x="1020" y="116" width="16" height="16" rx="3" fill="#257de0"/>
+<text x="1044" y="129" font-size="14.5" font-weight="400" fill="#191919" text-anchor="start">Task Shield</text>
+</svg>

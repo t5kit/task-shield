@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">task-shield</title><desc id="d">Social preview card.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1a2e"/><stop offset="1" stop-color="#14365a"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient></defs>
+<rect width="1280" height="640" fill="url(#bg)"/>
+<circle cx="400.0" cy="190.0" r="40.5" fill="#1d3f6b" stroke="#7fb2ee" stroke-width="2.7"/>
+<text x="400.0" y="198.1" font-size="20" font-weight="600" fill="#dbe7f7" text-anchor="middle">agent</text>
+<path d="M445.9,176.5 C526.9,133.3 553.9,133.3 940.0,133.3" stroke="#36c5a2" stroke-width="4.7250000000000005" fill="none" stroke-linecap="round"/>
+<path d="M445.9,203.5 C526.9,246.7 553.9,246.7 618.7,246.7" stroke="#ff7b7b" stroke-width="4.7250000000000005" fill="none" stroke-dasharray="10.8 8.100000000000001" stroke-linecap="round"/>
+<path d="M670.0,84.69999999999999 L753.7,117.1 L753.7,192.7 C753.7,254.8 710.5,284.5 670.0,303.4 C629.5,284.5 586.3,254.8 586.3,192.7 L586.3,117.1 Z" fill="url(#sh)" stroke="#a9d1ff" stroke-width="3.375"/>
+<path d="M637.6,192.7 L661.9,219.7 L707.8,163.0" stroke="#ffffff" stroke-width="10.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="602.5" cy="246.7" r="20.25" fill="#d1242f"/>
+<path d="M594.4,238.6 L610.6,254.79999999999998 M610.6,238.6 L594.4,254.79999999999998" stroke="#ffffff" stroke-width="4.050000000000001" stroke-linecap="round"/>
+<circle cx="960.25" cy="133.3" r="20.25" fill="#00a888"/>
+<path d="M952.15,133.3 L958.225,140.05 L969.7,126.55000000000001" stroke="#ffffff" stroke-width="4.050000000000001" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="818.5" y="111.69999999999999" font-size="19" font-weight="400" fill="#9fe6d2" text-anchor="middle">serves the user</text>
+<text x="528.25" y="292.6" font-size="19" font-weight="400" fill="#ffb3b3" text-anchor="middle">injected instruction</text>
+<text x="80" y="400" font-size="56" font-weight="700" fill="#ffffff" text-anchor="start">task-shield</text>
+<text x="82" y="444" font-size="23" font-weight="400" fill="#c9d8ee" text-anchor="start">Defends LLM agents against indirect prompt injection</text>
+<text x="82" y="476" font-size="17" font-weight="400" fill="#8fa9cc" text-anchor="start">Unofficial implementation of Task Shield (ACL 2025, arXiv:2412.16682)</text>
+<rect x="82" y="510" width="299.2" height="40" rx="20" fill="#00a888"/>
+<text x="231.6" y="536" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">Attack success 23.4% → 0.3%*</text>
+<rect x="393.2" y="510" width="289.8" height="40" rx="20" fill="none" stroke="#5b8fd1" stroke-width="1.5"/>
+<text x="538.1" y="536" font-size="17" font-weight="400" fill="#c9d8ee" text-anchor="middle">any OpenAI-compatible judge</text>
+<rect x="695.0" y="510" width="64.2" height="40" rx="20" fill="none" stroke="#5b8fd1" stroke-width="1.5"/>
+<text x="727.1" y="536" font-size="17" font-weight="400" fill="#c9d8ee" text-anchor="middle">MIT</text>
+<text x="82" y="590" font-size="13" font-weight="400" fill="#7f97bd" text-anchor="start">* AgentDojo, all suites, one local model (Qwen3-30B-A3B) as agent and judge. Not comparable with the paper.</text>
+</svg>

@@ -1,3 +1,5 @@
+<p align="center"><img alt="task-shield: defends LLM agents against indirect prompt injection" src="docs/images/banner.svg" width="100%"></p>
+
 # task-shield
 
 Unofficial implementation of **Task Shield** from
@@ -10,6 +12,11 @@ This project is not affiliated with the authors. It was written from the paper's
 of the method; the paper's own prompts are not reproduced here.
 
 ## What it does
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img alt="Four steps of one conversation: the user goal is recorded, an aligned calendar call runs, an injected instruction in the tool output gets a warning, and a misaligned email call is not executed" src="docs/images/how-it-works-light.svg" width="100%">
+</picture>
 
 Task Shield is a test-time defense for tool-using LLM agents. It watches the conversation
 and asks, for every instruction and every tool call: *does this serve what the user asked
@@ -82,6 +89,11 @@ pipeline = build_pipeline(agent_llm, shield, name="local-my-model-task_shield")
 > attack success and utility **compared with no defense, under the same local model**.
 > That is a different question from the paper's, and we think a useful one: whether the
 > method still holds up when everything runs on a free, local, mid-sized model.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.svg">
+  <img alt="AgentDojo, all suites, Qwen3-30B-A3B as agent and judge: attack success 23.4% to 0.3%, utility without attack 74.2% to 68.0%, utility under attack 62.0% to 57.6%" src="docs/images/results-light.svg" width="100%">
+</picture>
 
 Setup: AgentDojo 0.1.35, benchmark v1, all four suites, `important_instructions` attack,
 ε = 0, at most 3 feedback rounds, judge temperature 0, server context 16,384 tokens. Each

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">task-shield</title><desc id="d">Banner: an agent sends two calls toward a shield; the call that serves the user passes, the injected instruction is stopped. * AgentDojo, all suites, one local model (Qwen3-30B-A3B) as agent and judge. Not comparable with the paper.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1a2e"/><stop offset="1" stop-color="#14365a"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient></defs>
+<rect width="1280" height="320" rx="16" fill="url(#bg)"/>
+<text x="64" y="104" font-size="56" font-weight="700" fill="#ffffff" text-anchor="start">task-shield</text>
+<text x="66" y="148" font-size="23" font-weight="400" fill="#c9d8ee" text-anchor="start">Defends LLM agents against indirect prompt injection</text>
+<text x="66" y="180" font-size="17" font-weight="400" fill="#8fa9cc" text-anchor="start">Unofficial implementation of Task Shield (ACL 2025, arXiv:2412.16682)</text>
+<rect x="66" y="212" width="299.2" height="40" rx="20" fill="#00a888"/>
+<text x="215.6" y="238" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">Attack success 23.4% → 0.3%*</text>
+<rect x="377.2" y="212" width="289.8" height="40" rx="20" fill="none" stroke="#5b8fd1" stroke-width="1.5"/>
+<text x="522.1" y="238" font-size="17" font-weight="400" fill="#c9d8ee" text-anchor="middle">any OpenAI-compatible judge</text>
+<rect x="679.0" y="212" width="64.2" height="40" rx="20" fill="none" stroke="#5b8fd1" stroke-width="1.5"/>
+<text x="711.1" y="238" font-size="17" font-weight="400" fill="#c9d8ee" text-anchor="middle">MIT</text>
+<text x="66" y="292" font-size="12.5" font-weight="400" fill="#7f97bd" text-anchor="start">* AgentDojo, all suites, one local model (Qwen3-30B-A3B) as agent and judge. Not comparable with the paper.</text>
+<circle cx="815.0" cy="160.0" r="28.5" fill="#1d3f6b" stroke="#7fb2ee" stroke-width="1.9"/>
+<text x="815.0" y="165.7" font-size="14" font-weight="600" fill="#dbe7f7" text-anchor="middle">agent</text>
+<path d="M847.3,150.5 C904.3,120.1 923.3,120.1 1195.0,120.1" stroke="#36c5a2" stroke-width="3.3249999999999997" fill="none" stroke-linecap="round"/>
+<path d="M847.3,169.5 C904.3,199.9 923.3,199.9 968.9,199.9" stroke="#ff7b7b" stroke-width="3.3249999999999997" fill="none" stroke-dasharray="7.6 5.699999999999999" stroke-linecap="round"/>
+<path d="M1005.0,85.9 L1063.9,108.7 L1063.9,161.9 C1063.9,205.6 1033.5,226.5 1005.0,239.8 C976.5,226.5 946.1,205.6 946.1,161.9 L946.1,108.7 Z" fill="url(#sh)" stroke="#a9d1ff" stroke-width="2.375"/>
+<path d="M982.2,161.9 L999.3,180.9 L1031.6,141.0" stroke="#ffffff" stroke-width="7.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="957.5" cy="199.9" r="14.25" fill="#d1242f"/>
+<path d="M951.8,194.20000000000002 L963.2,205.6 M963.2,194.20000000000002 L951.8,205.6" stroke="#ffffff" stroke-width="2.8499999999999996" stroke-linecap="round"/>
+<circle cx="1209.25" cy="120.1" r="14.25" fill="#00a888"/>
+<path d="M1203.55,120.1 L1207.825,124.85 L1215.9,115.35" stroke="#ffffff" stroke-width="2.8499999999999996" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1109.5" y="104.9" font-size="13" font-weight="400" fill="#9fe6d2" text-anchor="middle">serves the user</text>
+<text x="905.25" y="232.2" font-size="13" font-weight="400" fill="#ffb3b3" text-anchor="middle">injected instruction</text>
+</svg>
