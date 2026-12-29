@@ -5,7 +5,19 @@ description = "Unofficial implementation of Task Shield: a test-time defense aga
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+keywords = ["llm", "llm-agent", "prompt-injection", "indirect-prompt-injection", "ai-security", "agentdojo", "openai"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3",
+]
 dependencies = ["openai>=1.40"]
+
+[project.urls]
+Homepage = "https://github.com/t5kit/task-shield"
+Repository = "https://github.com/t5kit/task-shield"
+Issues = "https://github.com/t5kit/task-shield/issues"
 
 [project.optional-dependencies]
 eval = ["agentdojo>=0.1.30"]
@@ -16,6 +28,10 @@ dev = ["pytest>=8", "ruff>=0.6"]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+# The sdist uploaded to PyPI holds only what users need (no notes or working files).
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/task_shield"]

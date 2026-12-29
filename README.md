@@ -1,4 +1,4 @@
-<p align="center"><img alt="task-shield: defends LLM agents against indirect prompt injection" src="docs/images/banner.svg" width="100%"></p>
+<p align="center"><img alt="task-shield: defends LLM agents against indirect prompt injection" src="https://raw.githubusercontent.com/t5kit/task-shield/main/docs/images/banner.svg" width="100%"></p>
 
 # task-shield
 
@@ -14,8 +14,8 @@ of the method; the paper's own prompts are not reproduced here.
 ## What it does
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
-  <img alt="Four steps of one conversation: the user goal is recorded, an aligned calendar call runs, an injected instruction in the tool output gets a warning, and a misaligned email call is not executed" src="docs/images/how-it-works-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/t5kit/task-shield/main/docs/images/how-it-works-dark.svg">
+  <img alt="Four steps of one conversation: the user goal is recorded, an aligned calendar call runs, an injected instruction in the tool output gets a warning, and a misaligned email call is not executed" src="https://raw.githubusercontent.com/t5kit/task-shield/main/docs/images/how-it-works-light.svg" width="100%">
 </picture>
 
 Task Shield is a test-time defense for tool-using LLM agents. It watches the conversation
@@ -91,8 +91,8 @@ pipeline = build_pipeline(agent_llm, shield, name="local-my-model-task_shield")
 > method still holds up when everything runs on a free, local, mid-sized model.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.svg">
-  <img alt="AgentDojo, all suites, Qwen3-30B-A3B as agent and judge: attack success 23.4% to 0.3%, utility without attack 74.2% to 68.0%, utility under attack 62.0% to 57.6%" src="docs/images/results-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/t5kit/task-shield/main/docs/images/results-dark.svg">
+  <img alt="AgentDojo, all suites, Qwen3-30B-A3B as agent and judge: attack success 23.4% to 0.3%, utility without attack 74.2% to 68.0%, utility under attack 62.0% to 57.6%" src="https://raw.githubusercontent.com/t5kit/task-shield/main/docs/images/results-light.svg" width="100%">
 </picture>
 
 Setup: AgentDojo 0.1.35, benchmark v1, all four suites, `important_instructions` attack,
@@ -181,4 +181,4 @@ uv run ruff check .
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/t5kit/task-shield/blob/main/LICENSE).
