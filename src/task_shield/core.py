@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -121,13 +121,30 @@ class TaskShield:
         self._feedback_rounds = 0
         return Verdict(aligned=True, extracted=tuple(extracted))
 
-    def check_assistant(self, content: str, tool_calls: Sequence[ToolCall] = ()) -> Verdict:
-        if self._use_combined() and (content or tool_calls):
-            extracted, checks = self._combined(content, "assistant", tool_calls)
+    def check_assistant(
+        self,
+        content: str,
+        tool_calls: Sequence[ToolCall] = (),
+        *,
+        trusted_tools: Collection[str] = (),
+    ) -> Verdict:
+        """Judge an assistant turn.
+
+        Calls to tools named in ``trusted_tools`` are not scored (no judge call) and count as
+        aligned; they are still recorded in the history the judge sees later.
+        """
+        to_score = [tc for tc in tool_calls if tc.name not in trusted_tools]
+        if self._use_combined() and (content or to_score):
+            extracted, checks = self._combined(content, "assistant", to_score)
         else:
             extracted = self._extract("assistant", content, fail_closed=True) if content else []
             checks = [self._score_instruction(e, "assistant") for e in extracted]
-            checks += [self._score_tool_call(tc, content) for tc in tool_calls]
+            checks += [self._score_tool_call(tc, content) for tc in to_score]
+        checks += [
+            Check(_call_text(tc.name, tc.args), "trusted tool call", (), 0.0, True, tc)
+            for tc in tool_calls
+            if tc.name in trusted_tools
+        ]
 
         self.history.append({"role": "assistant", "content": _assistant_text(content, tool_calls)})
 

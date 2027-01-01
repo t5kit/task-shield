@@ -342,3 +342,20 @@ def test_combined_mode_short_score_list_counts_missing_as_zero():
 def test_unknown_mode_rejected():
     with pytest.raises(ValueError):
         TaskShield(FakeLLM(lambda m, p: "[]"), mode="fast")
+
+
+def test_trusted_tools_are_not_scored_but_are_recorded():
+    def responder(messages, purpose):
+        return '["Check the calendar"]' if purpose == "extract" else "[]"
+
+    llm = FakeLLM(responder)
+    shield = TaskShield(llm)
+    shield.check_user("Check my calendar")
+    before = len(llm.calls)
+    verdict = shield.check_assistant(
+        "", [ToolCall("get_current_day", {})], trusted_tools={"get_current_day"}
+    )
+    assert verdict.aligned
+    assert len(llm.calls) == before
+    assert verdict.checks[0].source == "trusted tool call"
+    assert "get_current_day" in shield.history[-1]["content"]

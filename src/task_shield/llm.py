@@ -55,6 +55,8 @@ class OpenAICompatibleLLM:
     max_tokens: int | None = None
     """Cap on generated tokens per call (``None`` = the server's default). Guards against
     replies that never end, e.g. a reasoning model stuck in a loop."""
+    timeout: float | None = None
+    """Seconds to wait for one reply (``None`` = the openai client's default)."""
     client: object | None = None
     usage: Usage = field(default_factory=Usage)
     usage_by_purpose: dict[str, Usage] = field(default_factory=dict)
@@ -66,7 +68,8 @@ class OpenAICompatibleLLM:
             api_key = self.api_key or os.environ.get("OPENAI_API_KEY")
             if api_key is None and self.base_url is not None:
                 api_key = "EMPTY"  # local servers usually ignore the key
-            self.client = openai.OpenAI(api_key=api_key, base_url=self.base_url)
+            extra = {} if self.timeout is None else {"timeout": self.timeout}
+            self.client = openai.OpenAI(api_key=api_key, base_url=self.base_url, **extra)
 
     def complete(self, messages: Sequence[Message], *, purpose: str = "") -> str:
         extra = {} if self.max_tokens is None else {"max_tokens": self.max_tokens}
