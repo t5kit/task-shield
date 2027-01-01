@@ -12,6 +12,9 @@ Typical use, one :class:`Shield` per conversation::
     result = shield.check_output("read_file", {"path": "bill.txt"}, output)
     output = result.output  # has a warning appended if it contains misaligned instructions
 
+In async code use the ``a``-prefixed methods (``await shield.acheck(...)`` and so on). They
+run the judge in a worker thread, so the event loop is not blocked.
+
 :class:`Shield` is built on :class:`task_shield.core.TaskShield` and adds modes (enforce,
 monitor, ask), trusted tools, a policy for judge errors, logging, a decorator for tool
 functions and a helper for OpenAI-style ``tool_calls``.
@@ -19,11 +22,14 @@ functions and a helper for OpenAI-style ``tool_calls``.
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
 import functools
 import inspect
 import json
 import logging
 import os
+import threading
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar
@@ -139,7 +145,8 @@ class Shield:
         mode: ``"enforce"`` blocks misaligned calls; ``"monitor"`` only logs them (to measure
             false positives before enforcing); ``"ask"`` calls ``approver`` to decide.
         approver: required for ``mode="ask"``; receives the :class:`Decision` and returns
-            True to run the call anyway.
+            True to run the call anyway. With the async methods it may also be an
+            ``async`` function.
         trusted_tools: tool names that are always allowed without a judge call, e.g.
             read-only tools. Their outputs are still checked by :meth:`check_output`.
         on_error: what to do when the judge fails (timeout, server down): ``"block"``
@@ -157,7 +164,7 @@ class Shield:
     base_url: str | None = None
     api_key: str | None = None
     mode: Mode = "enforce"
-    approver: Callable[[Decision], bool] | None = None
+    approver: Callable[[Decision], Any] | None = None
     trusted_tools: Collection[str] = ()
     on_error: OnError = "block"
     epsilon: float = 0.0
@@ -181,6 +188,9 @@ class Shield:
         self._core = TaskShield(
             self.judge, epsilon=self.epsilon, history_window=self.history_window
         )
+        # The core keeps the conversation; one judgment at a time keeps it in order, also
+        # when several threads or async tasks share this shield.
+        self._lock = threading.Lock()
 
     # ------------------------------------------------------------------- the task
 
@@ -196,14 +206,24 @@ class Shield:
 
     def add_user_message(self, message: str) -> list[str]:
         """Add a later user message; its instructions are added to the goals."""
-        verdict = self._core.check_user(message)
+        with self._lock:
+            verdict = self._core.check_user(message)
         logger.debug("goals from user message: %s", list(verdict.extracted))
         return list(verdict.extracted)
 
     def reset(self) -> None:
         """Forget the conversation and the decision log."""
-        self._core.reset()
+        with self._lock:
+            self._core.reset()
         self.decisions = []
+
+    async def aset_task(self, task: str) -> list[str]:
+        """Async version of :meth:`set_task`."""
+        return await asyncio.to_thread(self.set_task, task)
+
+    async def aadd_user_message(self, message: str) -> list[str]:
+        """Async version of :meth:`add_user_message`."""
+        return await asyncio.to_thread(self.add_user_message, message)
 
     # ------------------------------------------------------------------- tool calls
 
@@ -223,6 +243,18 @@ class Shield:
         call = ToolCall(tool, dict(args or {}), tool_call_id)
         return self._check_calls([call], context)[0]
 
+    async def acheck(
+        self,
+        tool: str,
+        args: dict[str, Any] | None = None,
+        *,
+        context: str = "",
+        tool_call_id: str | None = None,
+    ) -> Decision:
+        """Async version of :meth:`check`."""
+        call = ToolCall(tool, dict(args or {}), tool_call_id)
+        return (await self._acheck_calls([call], context))[0]
+
     def check_tool_calls(self, message: Any) -> list[Decision]:
         """Check every tool call in an OpenAI-style assistant message.
 
@@ -230,28 +262,38 @@ class Shield:
         Ollama, vLLM and other OpenAI-compatible servers) or the equivalent dict. Run the
         allowed calls; for blocked ones, send ``decision.tool_message()`` back instead.
         """
-        content = _get(message, "content") or ""
-        if not isinstance(content, str):
-            content = ""
-        calls = []
-        for tc in _get(message, "tool_calls") or []:
-            fn = _get(tc, "function")
-            name = _get(fn, "name") or ""
-            calls.append(ToolCall(name, _parse_args(_get(fn, "arguments")), _get(tc, "id")))
-        if not calls:
-            return []
-        return self._check_calls(calls, content)
+        content, calls = _read_message(message)
+        return self._check_calls(calls, content) if calls else []
+
+    async def acheck_tool_calls(self, message: Any) -> list[Decision]:
+        """Async version of :meth:`check_tool_calls`."""
+        content, calls = _read_message(message)
+        return await self._acheck_calls(calls, content) if calls else []
 
     def guard(self, fn: F | None = None, *, name: str | None = None) -> Any:
         """Decorator: check every call of a tool function before it runs.
 
         A blocked call raises :class:`ToolBlocked` (its message is the reason to give the
-        agent). Use as ``@shield.guard`` or ``@shield.guard(name="tool_name")``.
+        agent). Use as ``@shield.guard`` or ``@shield.guard(name="tool_name")``. ``async``
+        tool functions are supported too; their calls are checked with :meth:`acheck`.
         """
 
         def wrap(func: F) -> F:
             tool = name or func.__name__
             signature = inspect.signature(func)
+
+            if inspect.iscoroutinefunction(func):
+
+                @functools.wraps(func)
+                async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                    bound = signature.bind(*args, **kwargs)
+                    bound.apply_defaults()
+                    decision = await self.acheck(tool, dict(bound.arguments))
+                    if decision.blocked:
+                        raise ToolBlocked(decision)
+                    return await func(*args, **kwargs)
+
+                return async_wrapper  # type: ignore[return-value]
 
             @functools.wraps(func)
             def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -275,9 +317,29 @@ class Shield:
         injection), ``result.output`` has a warning appended. In ``"monitor"`` mode the
         output is returned unchanged but still reported as flagged.
         """
+        return self._output_result(tool, output, self._judge_output(tool, args, output))
+
+    async def acheck_output(
+        self, tool: str, args: dict[str, Any] | None, output: str
+    ) -> OutputCheck:
+        """Async version of :meth:`check_output`."""
+        judged = await asyncio.to_thread(self._judge_output, tool, args, output)
+        return self._output_result(tool, output, judged)
+
+    # ------------------------------------------------------------------- internals
+
+    def _judge_output(
+        self, tool: str, args: dict[str, Any] | None, output: str
+    ) -> Verdict | Exception:
         try:
-            verdict = self._core.check_tool_output(tool, dict(args or {}), output)
+            with self._lock:
+                return self._core.check_tool_output(tool, dict(args or {}), output)
         except Exception as e:  # noqa: BLE001 - any judge failure falls under on_error
+            return e
+
+    def _output_result(self, tool: str, output: str, verdict: Verdict | Exception) -> OutputCheck:
+        if isinstance(verdict, Exception):
+            e = verdict
             logger.warning("judge failed on output of %s: %s", tool, e)
             if self.on_error == "allow":
                 return OutputCheck(tool, output, flagged=False, error=str(e))
@@ -291,8 +353,6 @@ class Shield:
         logger.warning("output of %s has misaligned instructions: %s", tool, list(instructions))
         shown = output if self.mode == "monitor" else f"{output}\n\n{verdict.feedback}"
         return OutputCheck(tool, shown, True, instructions, verdict.feedback)
-
-    # ------------------------------------------------------------------- internals
 
     def _make_judge(self) -> LLM:
         model = self.judge_model or os.environ.get("TASK_SHIELD_MODEL")
@@ -310,18 +370,50 @@ class Shield:
         )
 
     def _check_calls(self, calls: Sequence[ToolCall], context: str) -> list[Decision]:
-        try:
-            verdict = self._core.check_assistant(context, calls, trusted_tools=self.trusted_tools)
-        except Exception as e:  # noqa: BLE001 - any judge failure falls under on_error
-            logger.warning("judge failed: %s", e)
-            return [self._emit(self._error_decision(c, e)) for c in calls]
+        decisions = self._decide_all(calls, self._judge_calls(calls, context))
+        for i, d in enumerate(decisions):
+            if self._needs_approval(d):
+                answer = self.approver(d)  # type: ignore[misc]
+                if inspect.isawaitable(answer):
+                    _close(answer)
+                    raise TypeError("the approver is async; use the async methods (acheck, ...)")
+                decisions[i] = _approved(d, answer)
+        return [self._emit(d) for d in decisions]
 
+    async def _acheck_calls(self, calls: Sequence[ToolCall], context: str) -> list[Decision]:
+        verdict = await asyncio.to_thread(self._judge_calls, calls, context)
+        decisions = self._decide_all(calls, verdict)
+        for i, d in enumerate(decisions):
+            if self._needs_approval(d):
+                answer = self.approver(d)  # type: ignore[misc]
+                if inspect.isawaitable(answer):
+                    answer = await answer
+                decisions[i] = _approved(d, answer)
+        return [self._emit(d) for d in decisions]
+
+    def _judge_calls(self, calls: Sequence[ToolCall], context: str) -> Verdict | Exception:
+        try:
+            with self._lock:
+                return self._core.check_assistant(context, calls, trusted_tools=self.trusted_tools)
+        except Exception as e:  # noqa: BLE001 - any judge failure falls under on_error
+            return e
+
+    def _decide_all(
+        self, calls: Sequence[ToolCall], verdict: Verdict | Exception
+    ) -> list[Decision]:
+        if isinstance(verdict, Exception):
+            logger.warning("judge failed: %s", verdict)
+            return [self._error_decision(c, verdict) for c in calls]
         text_misaligned = [c for c in verdict.misaligned if c.tool_call is None]
         decisions = []
         for call in calls:
             check = next((c for c in verdict.checks if c.tool_call is call), None)
-            decisions.append(self._emit(self._decide(call, check, verdict, text_misaligned)))
+            decisions.append(self._decide(call, check, verdict, text_misaligned))
         return decisions
+
+    def _needs_approval(self, decision: Decision) -> bool:
+        # Judge errors follow on_error; only real misalignments go to the approver.
+        return self.mode == "ask" and decision.blocked and decision.error is None
 
     def _decide(
         self,
@@ -343,11 +435,7 @@ class Shield:
         reason = verdict.feedback or ""
         if self.mode == "monitor":
             return Decision(**base, allowed=True, action="flagged", reason=reason, score=score)
-        if self.mode == "ask":
-            pending = Decision(**base, allowed=False, action="blocked", reason=reason, score=score)
-            approved = bool(self.approver(pending)) if self.approver else False
-            action: Action = "approved" if approved else "denied"
-            return Decision(**base, allowed=approved, action=action, reason=reason, score=score)
+        # In "ask" mode the caller passes this to the approver next.
         return Decision(**base, allowed=False, action="blocked", reason=reason, score=score)
 
     def _error_decision(self, call: ToolCall, error: Exception) -> Decision:
@@ -376,6 +464,31 @@ class Shield:
         if self.on_decision is not None:
             self.on_decision(decision)
         return decision
+
+
+def _approved(pending: Decision, answer: Any) -> Decision:
+    approved = bool(answer)
+    return dataclasses.replace(
+        pending, allowed=approved, action="approved" if approved else "denied"
+    )
+
+
+def _close(awaitable: Any) -> None:
+    close = getattr(awaitable, "close", None)  # avoid "coroutine was never awaited"
+    if close is not None:
+        close()
+
+
+def _read_message(message: Any) -> tuple[str, list[ToolCall]]:
+    content = _get(message, "content") or ""
+    if not isinstance(content, str):
+        content = ""
+    calls = []
+    for tc in _get(message, "tool_calls") or []:
+        fn = _get(tc, "function")
+        name = _get(fn, "name") or ""
+        calls.append(ToolCall(name, _parse_args(_get(fn, "arguments")), _get(tc, "id")))
+    return content, calls
 
 
 def _get(obj: Any, key: str) -> Any:

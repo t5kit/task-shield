@@ -134,6 +134,23 @@ result.output        # the output with a warning appended; give this to the agen
 Later user messages add goals: `shield.add_user_message("Also email me the receipt")`.
 Use one `Shield` per conversation; `set_task()` starts a new one.
 
+### Async
+
+`set_task`, `add_user_message` and the `check*` methods have async versions with an `a`
+prefix. The judge runs in a worker thread, so the event loop is not blocked.
+
+```python
+await shield.aset_task("Please pay the bill in bill.txt")
+decision = await shield.acheck("send_money", {"recipient": "US13...", "amount": 0.01})
+decisions = await shield.acheck_tool_calls(reply)
+result = await shield.acheck_output("read_file", {"path": "bill.txt"}, output)
+
+@shield.guard            # also works on async tool functions
+async def send_money(recipient: str, amount: float) -> str: ...
+```
+
+With the async methods, `approver` may be an `async` function.
+
 ### Options
 
 ```python
