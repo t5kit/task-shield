@@ -1,6 +1,6 @@
 [project]
 name = "task-shield"
-version = "0.1.0"
+version = "0.2.0"
 description = "Unofficial implementation of Task Shield: a test-time defense against indirect prompt injection in LLM agents"
 readme = "README.md"
 requires-python = ">=3.10"

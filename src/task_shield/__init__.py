@@ -4,7 +4,7 @@ from task_shield.core import Check, GoalScore, TaskShield, ToolCall, Verdict
 from task_shield.llm import LLM, FakeLLM, OpenAICompatibleLLM
 from task_shield.shield import Decision, OutputCheck, Shield, ToolBlocked
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "LLM",

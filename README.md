@@ -21,11 +21,8 @@ of the method; the paper's own prompts are not reproduced here.
 ## Quick start
 
 ```
-pip install "git+https://github.com/t5kit/task-shield"
+pip install task-shield
 ```
-
-(The `Shield` API below is not on PyPI yet; the PyPI release 0.1.0 has only the low-level
-API.)
 
 ```python
 from task_shield import Shield
